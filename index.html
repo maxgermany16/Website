@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Max Murphy</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         :root {
             --navy: #0a192f;
@@ -184,18 +182,6 @@
             color: var(--green);
         }
 
-        #map {
-            height: 300px;
-            width: 100%;
-            margin-top: 20px;
-            border-radius: 4px;
-            border: 1px solid var(--lightest-navy);
-            z-index: 1;
-        }
-
-        .leaflet-container { background: var(--navy); }
-        .leaflet-tile { filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3); }
-
         .gallery-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -274,23 +260,6 @@
             background-color: rgba(100, 255, 218, 0.1);
         }
 
-        .strava-link-btn {
-            text-decoration: none;
-            display: inline-block;
-            margin-top: 20px;
-            border: 1px solid var(--green);
-            padding: 10px 15px;
-            border-radius: 4px;
-            transition: all 0.25s ease;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-        }
-
-        .strava-link-btn:hover {
-            background-color: rgba(100, 255, 218, 0.1);
-            color: var(--green);
-        }
-
         .github-link-btn {
             text-decoration: none;
             display: inline-block;
@@ -329,7 +298,6 @@
                 <a href="#about">About</a>
                 <a href="#education">Education</a>
                 <a href="#projects">Projects</a>
-                <a href="#strava">Latest Run</a>
                 <a href="#gallery">Gallery</a>
                 <a href="#contact">Contact</a>
             </nav>
@@ -400,23 +368,8 @@
                 </div>
             </section>
 
-            <section id="strava">
-                <h2 class="section-heading"><span class="accent">04.</span> Latest Run</h2>
-                <div class="card" id="run-card">
-                    <p class="accent" id="run-type">Syncing activity...</p>
-                    <h3 id="run-name">Connecting to Strava</h3>
-                    <div class="tech-list" style="grid-template-columns: repeat(3, 1fr); margin-top: 15px;">
-                        <div><span class="accent">Distance:</span> <span id="run-dist">--</span></div>
-                        <div><span class="accent">Pace:</span> <span id="run-pace">--</span></div>
-                        <div><span class="accent">Time:</span> <span id="run-time">--</span></div>
-                    </div>
-                    <div id="map"></div>
-                    <a href="https://www.strava.com/athletes/37791432" target="_blank" class="strava-link-btn accent">View Profile on Strava ↗</a>
-                </div>
-            </section>
-
             <section id="gallery">
-                <h2 class="section-heading"><span class="accent">05.</span> Gallery</h2>
+                <h2 class="section-heading"><span class="accent">04.</span> Gallery</h2>
                 <div class="gallery-grid">
                     <img src="10k.jpeg" alt="10k Race">
                     <img src="1500.jpeg" alt="1500m Race">
@@ -428,7 +381,7 @@
             </section>
 
             <section id="contact">
-                <h2 class="section-heading"><span class="accent">06.</span> Contact</h2>
+                <h2 class="section-heading"><span class="accent">05.</span> Contact</h2>
                 
                 <div class="contact-info">
                     <a href="mailto:maxgermany16@hotmail.com">maxgermany16@hotmail.com</a>
@@ -447,83 +400,9 @@
                     </a>
                 </div>
 
-                <a href="Max Murphy Resume 2026.pdf" target="_blank" class="resume-btn">View Full Resume</a>
+                <a href="Max_Murphy_Resume_2027.pdf" target="_blank" class="resume-btn">View Full Resume</a>
             </section>
         </main>
     </div>
-
-    <script>
-        const clientId = "212334";
-        const clientSecret = "67174778c92a0431dbd9b12596aff42d3745c553";
-        const refreshToken = "dfaceb4359b41d92d2e8b917ef1f594ba3873d99";
-
-        function decodePolyline(encoded) {
-            let points = [];
-            let index = 0, len = encoded.length;
-            let lat = 0, lng = 0;
-            while (index < len) {
-                let b, shift = 0, result = 0;
-                do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
-                let dlat = ((result & 1) ? ~(result >> 1) : (result >> 1)); lat += dlat;
-                shift = 0; result = 0;
-                do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
-                let dlng = ((result & 1) ? ~(result >> 1) : (result >> 1)); lng += dlng;
-                points.push([lat / 1e5, lng / 1e5]);
-            }
-            return points;
-        }
-
-        async function getStravaData() {
-            try {
-                const authResponse = await fetch('https://www.strava.com/oauth/token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        client_id: clientId,
-                        client_secret: clientSecret,
-                        refresh_token: refreshToken,
-                        grant_type: 'refresh_token'
-                    })
-                });
-                const authData = await authResponse.json();
-                const accessToken = authData.access_token;
-
-                const activityResponse = await fetch(`https://www.strava.com/api/v3/athlete/activities?per_page=1`, {
-                    headers: { 'Authorization': `Bearer ${accessToken}` }
-                });
-                const activities = await activityResponse.json();
-                const latestRun = activities[0];
-
-                if (latestRun) {
-                    const distance = (latestRun.distance * 0.000621371).toFixed(2);
-                    const totalSeconds = latestRun.moving_time;
-                    const minutes = Math.floor((totalSeconds / distance) / 60);
-                    const seconds = Math.floor((totalSeconds / distance) % 60).toString().padStart(2, '0');
-                    
-                    document.getElementById('run-name').innerText = latestRun.name;
-                    document.getElementById('run-type').innerText = latestRun.type;
-                    document.getElementById('run-dist').innerText = `${distance} mi`;
-                    document.getElementById('run-pace').innerText = `${minutes}:${seconds} /mi`;
-                    
-                    const durationMins = Math.floor(totalSeconds / 60);
-                    const durationSecs = (totalSeconds % 60).toString().padStart(2, '0');
-                    document.getElementById('run-time').innerText = `${durationMins}:${durationSecs}`;
-
-                    if (latestRun.map && latestRun.map.summary_polyline) {
-                        const coordinates = decodePolyline(latestRun.map.summary_polyline);
-                        const map = L.map('map', { zoomControl: false, dragging: false, scrollWheelZoom: false }).setView(coordinates[0], 13);
-                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-                        const polyline = L.polyline(coordinates, { color: '#64ffda', weight: 4 }).addTo(map);
-                        map.fitBounds(polyline.getBounds());
-                    } else {
-                        document.getElementById('map').style.display = 'none';
-                    }
-                }
-            } catch (error) {
-                console.error('Error:', error);
-            }
-        }
-        getStravaData();
-    </script>
 </body>
 </html>

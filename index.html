@@ -453,9 +453,6 @@
     </div>
 
     <script>
-        const clientId = "212334";
-        const clientSecret = "67174778c92a0431dbd9b12596aff42d3745c553";
-        const refreshToken = "dfaceb4359b41d92d2e8b917ef1f594ba3873d99";
 
         function decodePolyline(encoded) {
             let points = [];
@@ -475,24 +472,11 @@
 
         async function getStravaData() {
             try {
-                const authResponse = await fetch('https://www.strava.com/oauth/token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        client_id: clientId,
-                        client_secret: clientSecret,
-                        refresh_token: refreshToken,
-                        grant_type: 'refresh_token'
-                    })
-                });
-                const authData = await authResponse.json();
-                const accessToken = authData.access_token;
-
-                const activityResponse = await fetch(`https://www.strava.com/api/v3/athlete/activities?per_page=1`, {
-                    headers: { 'Authorization': `Bearer ${accessToken}` }
-                });
-                const activities = await activityResponse.json();
-                const latestRun = activities[0];
+                // Saved every 30 minutes by .github/workflows/strava.yml,
+                // so no Strava keys are needed in this public page.
+                const response = await fetch('latest-run.json', { cache: 'no-cache' });
+                if (!response.ok) throw new Error(`latest-run.json: ${response.status}`);
+                const latestRun = await response.json();
 
                 if (latestRun) {
                     const distance = (latestRun.distance * 0.000621371).toFixed(2);
@@ -509,8 +493,8 @@
                     const durationSecs = (totalSeconds % 60).toString().padStart(2, '0');
                     document.getElementById('run-time').innerText = `${durationMins}:${durationSecs}`;
 
-                    if (latestRun.map && latestRun.map.summary_polyline) {
-                        const coordinates = decodePolyline(latestRun.map.summary_polyline);
+                    if (latestRun.summary_polyline) {
+                        const coordinates = decodePolyline(latestRun.summary_polyline);
                         const map = L.map('map', { zoomControl: false, dragging: false, scrollWheelZoom: false }).setView(coordinates[0], 13);
                         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
                         const polyline = L.polyline(coordinates, { color: '#64ffda', weight: 4 }).addTo(map);
